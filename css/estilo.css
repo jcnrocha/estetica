@@ -27,7 +27,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--rose); bord
 .topo { padding: 24px 20px 8px; max-width: 640px; margin: 0 auto; }
 .topo h1 { font-size: 22px; font-weight: 500; }
 .pagina { max-width: 640px; margin: 0 auto; padding: 0 20px 110px; }
-.filtro { display: flex; gap: 8px; margin: 12px 0 16px; }
+.filtro { display: flex; gap: 8px; margin: 12px 0 16px; flex-wrap: wrap; }
 .chip { border: 0; border-radius: 20px; padding: 6px 16px; font: inherit; font-size: 13px; background: var(--rose-cl); color: var(--rose-txt); cursor: pointer; }
 .chip.ativo { background: var(--rose-esc); color: #fff; }
 .item { display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid var(--borda); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; color: inherit; text-decoration: none; }
@@ -113,3 +113,9 @@ summary { font-size: 14px; cursor: pointer; color: var(--texto2); }
 .par figcaption { text-align: center; font-size: 13px; color: var(--texto2); margin-top: 4px; }
 .botao .ti { vertical-align: -3px; }
 .dica { text-align: center; margin-top: 12px; }
+.rosto { position: relative; max-width: 320px; margin: 0 auto; cursor: crosshair; touch-action: manipulation; }
+.rosto svg { width: 100%; display: block; }
+.ponto { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; padding: 0; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .25); cursor: pointer; }
+.cor-mini { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+.secao .filtro { margin: 10px 0; }
+.chip.ativo .cor-mini { box-shadow: 0 0 0 2px #fff; }

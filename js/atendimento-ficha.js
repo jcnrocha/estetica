@@ -7,6 +7,10 @@ let itens = [];
 let atendimento = null;
 let fotos = {};
 let fotosCarregadas = false;
+let pontos = [];
+let pontosCarregados = false;
+let vista = 'frente';
+let itemMarcado = null;
 const ANGULOS = [['frente', 'Frente'], ['perfil_dir', 'Perfil direito'], ['perfil_esq', 'Perfil esquerdo']];
 let itemEditando = null;
 
@@ -22,6 +26,7 @@ document.querySelectorAll('.aba').forEach((botao) => {
     document.querySelectorAll('main > section').forEach((s) => { s.hidden = true; });
     document.getElementById('aba-' + botao.dataset.aba).hidden = false;
     if (botao.dataset.aba === 'fotos' && !fotosCarregadas) carregarFotos();
+    if (botao.dataset.aba === 'rosto' && !pontosCarregados) carregarPontos();
   });
 });
 
@@ -77,6 +82,9 @@ async function carregarItens() {
   }
   itens = data;
   mostrarItens();
+  if (!itens.some((i) => i.id === itemMarcado)) itemMarcado = itens.length ? itens[0].id : null;
+  montarMarcadores();
+  if (pontosCarregados) desenharRosto();
 }
 
 function mostrarItens() {
@@ -321,6 +329,92 @@ document.getElementById('btn-comparar').addEventListener('click', () => {
       </div>`).join('');
   caixa.hidden = false;
   caixa.scrollIntoView({ behavior: 'smooth' });
+});
+
+// ---------- aba Rosto ----------
+function corDoPonto(p) {
+  const indice = itens.findIndex((i) => i.id === p.item_id);
+  return indice >= 0 ? corDoItem(indice) : '#2E2A2B';
+}
+
+async function carregarPontos() {
+  pontosCarregados = true;
+  const { data, error } = await db.from('atendimento_ponto').select('*').eq('atendimento_id', id);
+  if (error) {
+    console.error(error);
+    msg.textContent = 'Não foi possível carregar os pontos.';
+    return;
+  }
+  pontos = data;
+  desenharRosto();
+}
+
+function desenharRosto() {
+  const caixa = document.getElementById('rosto');
+  caixa.innerHTML = DESENHOS[vista] + pontos
+    .filter((p) => p.vista === vista)
+    .map((p) => `<button type="button" class="ponto" data-id="${p.id}" aria-label="Remover ponto"
+      style="left:${p.x}%;top:${p.y}%;background:${corDoPonto(p)}"></button>`)
+    .join('');
+}
+
+function montarMarcadores() {
+  const caixa = document.getElementById('marcadores');
+  caixa.innerHTML = itens.map((i, indice) => `
+    <button class="chip ${i.id === itemMarcado ? 'ativo' : ''}" data-item="${i.id}">
+      <span class="cor-mini" style="background:${corDoItem(indice)}"></span>${esc(i.regiao || i.procedimento.nome)}
+    </button>`).join('') +
+    `<button class="chip ${itemMarcado === null ? 'ativo' : ''}" data-item="">
+      <span class="cor-mini" style="background:#2E2A2B"></span>Sem linha
+    </button>`;
+  caixa.querySelectorAll('.chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      itemMarcado = chip.dataset.item ? Number(chip.dataset.item) : null;
+      montarMarcadores();
+    });
+  });
+}
+
+document.getElementById('vistas').querySelectorAll('.chip').forEach((chip) => {
+  chip.addEventListener('click', () => {
+    document.querySelectorAll('#vistas .chip').forEach((c) => c.classList.remove('ativo'));
+    chip.classList.add('ativo');
+    vista = chip.dataset.vista;
+    desenharRosto();
+  });
+});
+
+document.getElementById('rosto').addEventListener('click', async (e) => {
+  const ponto = e.target.closest('.ponto');
+  if (ponto) {
+    if (!confirm('Remover este ponto?')) return;
+    const { error } = await db.from('atendimento_ponto').delete().eq('id', ponto.dataset.id);
+    if (error) {
+      console.error(error);
+      msg.textContent = 'Não foi possível remover o ponto.';
+      return;
+    }
+    pontos = pontos.filter((p) => p.id !== Number(ponto.dataset.id));
+    desenharRosto();
+    return;
+  }
+
+  const area = e.currentTarget.getBoundingClientRect();
+  const novo = {
+    atendimento_id: id,
+    item_id: itemMarcado,
+    vista,
+    x: Math.round(((e.clientX - area.left) / area.width) * 10000) / 100,
+    y: Math.round(((e.clientY - area.top) / area.height) * 10000) / 100
+  };
+  const { data, error } = await db.from('atendimento_ponto').insert(novo).select().single();
+  if (error) {
+    console.error(error);
+    msg.textContent = 'Não foi possível marcar o ponto.';
+    return;
+  }
+  pontos.push(data);
+  desenharRosto();
 });
 
 exigirLogin().then((ok) => {

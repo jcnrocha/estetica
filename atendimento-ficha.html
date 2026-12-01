@@ -62,7 +62,21 @@
       </form>
     </section>
 
-    <section id="aba-rosto" hidden><div class="cartao secao"><p class="vazio-curto">Em construção: próxima etapa.</p></div></section>
+    <section id="aba-rosto" hidden>
+      <div class="cartao secao">
+        <div class="filtro" id="vistas">
+          <button class="chip ativo" data-vista="frente">Frente</button>
+          <button class="chip" data-vista="perfil">Perfil</button>
+          <button class="chip" data-vista="labios">Lábios</button>
+        </div>
+        <div class="rosto" id="rosto"></div>
+      </div>
+      <div class="cartao secao">
+        <h2>Marcar pontos de</h2>
+        <div class="filtro" id="marcadores"></div>
+        <p class="vazio-curto">Toque no desenho para marcar. Toque num ponto para removê-lo.</p>
+      </div>
+    </section>
     <section id="aba-fotos" hidden>
       <div class="cartao secao">
         <h2>Antes</h2>
@@ -105,6 +119,7 @@
   <script src="js/config.js"></script>
   <script src="js/pwa.js"></script>
   <script src="js/comum.js"></script>
+  <script src="js/desenhos-rosto.js"></script>
   <script src="js/atendimento-ficha.js"></script>
 </body>
 </html>
