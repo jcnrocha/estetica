@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Anamnese | Dra. Fernanda</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/estilo.css">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="img/icone-192.png">
+  <meta name="theme-color" content="#FAF8F6">
+</head>
+<body>
+  <header class="topo com-voltar">
+    <a class="voltar" href="paciente-lista.html" aria-label="Voltar"><i class="ti ti-arrow-left"></i></a>
+    <h1>Anamnese</h1>
+  </header>
+  <main class="pagina">
+    <p id="paciente" class="vazio-curto subtitulo"></p>
+    <form id="form">
+      <div class="cartao secao">
+        <h2>Condições</h2>
+        <label class="check"><input type="checkbox" name="gestante"> Gestante</label>
+        <label class="check"><input type="checkbox" name="amamentando"> Amamentando</label>
+        <label class="check"><input type="checkbox" name="queloide"> Tendência a queloide</label>
+        <label class="check"><input type="checkbox" name="herpes"> Herpes</label>
+      </div>
+      <div class="cartao secao">
+        <h2>Histórico de saúde</h2>
+        <label for="alergias">Alergias</label>
+        <textarea id="alergias" name="alergias" placeholder="Lidocaína, dipirona…"></textarea>
+        <label for="medicamentos">Medicamentos em uso</label>
+        <textarea id="medicamentos" name="medicamentos"></textarea>
+        <label for="doencas">Doenças</label>
+        <textarea id="doencas" name="doencas"></textarea>
+        <label for="proced_anteriores">Procedimentos estéticos anteriores</label>
+        <textarea id="proced_anteriores" name="proced_anteriores"></textarea>
+        <label for="cirurgias">Cirurgias</label>
+        <textarea id="cirurgias" name="cirurgias"></textarea>
+        <label for="observacao">Observação</label>
+        <textarea id="observacao" name="observacao"></textarea>
+      </div>
+      <p class="vazio-curto">Ao salvar, esta passa a ser a anamnese atual. A anterior fica guardada no histórico.</p>
+      <button class="botao" type="submit">Salvar anamnese</button>
+      <p id="msg" class="msg-erro"></p>
+    </form>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/pwa.js"></script>
+  <script src="js/comum.js"></script>
+  <script src="js/paciente-anamnese.js"></script>
+</body>
+</html>

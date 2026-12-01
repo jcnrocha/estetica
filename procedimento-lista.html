@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Procedimentos | Dra. Fernanda</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/estilo.css">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="img/icone-192.png">
+  <meta name="theme-color" content="#FAF8F6">
+</head>
+<body>
+  <header class="topo"><h1>Procedimentos</h1></header>
+  <main class="pagina">
+    <form id="form" class="cartao secao">
+      <h2 id="titulo-form">Novo procedimento</h2>
+      <label for="nome">Nome *</label>
+      <input id="nome" name="nome" required>
+      <div class="duas">
+        <div><label for="dias_retorno">Retorno (dias)</label><input id="dias_retorno" name="dias_retorno" type="number" min="0" inputmode="numeric"></div>
+        <div><label for="valor_ref">Valor de referência</label><input id="valor_ref" name="valor_ref" inputmode="numeric" placeholder="R$ 0,00"></div>
+      </div>
+      <button class="botao" type="submit">Salvar</button>
+      <button class="botao-sec" type="button" id="cancelar" hidden>Cancelar edição</button>
+      <button class="botao-sec" type="button" id="inativar" hidden>Inativar</button>
+      <p id="msg" class="msg-erro"></p>
+    </form>
+    <div class="filtro">
+      <button class="chip ativo" data-ativo="true">Ativos</button>
+      <button class="chip" data-ativo="false">Inativos</button>
+    </div>
+    <div id="lista"><p class="vazio">Carregando…</p></div>
+  </main>
+  <nav class="menu">
+    <a href="paciente-lista.html"><i class="ti ti-users"></i>Pacientes</a>
+    <a href="procedimento-lista.html" class="ativo"><i class="ti ti-list-details"></i>Procedimentos</a>
+    <a href="conta.html"><i class="ti ti-user"></i>Conta</a>
+  </nav>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/pwa.js"></script>
+  <script src="js/comum.js"></script>
+  <script src="js/procedimento-lista.js"></script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Conta | Dra. Fernanda</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/estilo.css">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="img/icone-192.png">
+  <meta name="theme-color" content="#FAF8F6">
+</head>
+<body>
+  <header class="topo"><h1>Conta</h1></header>
+  <main class="pagina">
+    <div class="cartao secao">
+      <h2>Usuária</h2>
+      <p id="email" class="vazio-curto">Carregando…</p>
+    </div>
+    <form id="form" class="cartao secao">
+      <h2>Trocar senha</h2>
+      <label for="senha">Nova senha</label>
+      <input id="senha" type="password" minlength="6" required autocomplete="new-password">
+      <label for="confirma">Repita a nova senha</label>
+      <input id="confirma" type="password" minlength="6" required autocomplete="new-password">
+      <button class="botao" type="submit">Trocar senha</button>
+      <p id="msg" class="msg-erro"></p>
+    </form>
+    <button class="botao-sec" id="sair" type="button"><i class="ti ti-logout"></i> Sair</button>
+  </main>
+  <nav class="menu">
+    <a href="paciente-lista.html"><i class="ti ti-users"></i>Pacientes</a>
+    <a href="procedimento-lista.html"><i class="ti ti-list-details"></i>Procedimentos</a>
+    <a href="conta.html" class="ativo"><i class="ti ti-user"></i>Conta</a>
+  </nav>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/pwa.js"></script>
+  <script src="js/comum.js"></script>
+  <script src="js/conta.js"></script>
+</body>
+</html>

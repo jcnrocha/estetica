@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Entrar | Dra. Fernanda</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/estilo.css">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="img/icone-192.png">
+  <meta name="theme-color" content="#FAF8F6">
+</head>
+<body>
+  <main class="login">
+    <div class="marca">FGR</div>
+    <h1>Dra. Fernanda Gamberini Ruiz</h1>
+    <p class="sub">Gestão de pacientes</p>
+    <form id="form-login" class="cartao">
+      <label for="email">E-mail</label>
+      <input id="email" type="email" required autocomplete="email">
+      <label for="senha">Senha</label>
+      <input id="senha" type="password" required autocomplete="current-password">
+      <button class="botao" type="submit">Entrar</button>
+      <p id="msg" class="msg-erro"></p>
+    </form>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/pwa.js"></script>
+  <script src="js/index.js"></script>
+</body>
+</html>

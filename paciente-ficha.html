@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ficha | Dra. Fernanda</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/estilo.css">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="img/icone-192.png">
+  <meta name="theme-color" content="#FAF8F6">
+</head>
+<body>
+  <header class="topo com-voltar">
+    <a class="voltar" href="paciente-lista.html" aria-label="Voltar"><i class="ti ti-arrow-left"></i></a>
+    <h1>Ficha</h1>
+  </header>
+  <main class="pagina">
+    <div id="alerta"></div>
+    <div class="cartao secao" id="perfil"><p class="vazio-curto">Carregando…</p></div>
+    <div class="cartao secao">
+      <div class="titulo-secao">
+        <h2>Anamnese</h2>
+        <a id="link-anamnese" href="#"><i class="ti ti-edit"></i> Atualizar</a>
+      </div>
+      <div id="anamnese"></div>
+    </div>
+    <div class="cartao secao" id="historico" hidden>
+      <h2>Versões anteriores</h2>
+      <div id="versoes"></div>
+    </div>
+    <p id="msg" class="msg-erro"></p>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/pwa.js"></script>
+  <script src="js/comum.js"></script>
+  <script src="js/paciente-ficha.js"></script>
+</body>
+</html>
