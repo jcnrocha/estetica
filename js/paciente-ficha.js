@@ -85,4 +85,53 @@ async function carregar() {
   }
 }
 
-exigirLogin().then((ok) => { if (ok) carregar(); });
+async function carregarAtendimentos() {
+  const caixa = document.getElementById('atendimentos');
+  const { data, error } = await db
+    .from('atendimento')
+    .select('id, data, atendimento_item(procedimento(nome))')
+    .eq('paciente_id', id)
+    .order('data', { ascending: false })
+    .order('id', { ascending: false });
+
+  if (error) {
+    console.error(error);
+    caixa.innerHTML = '<p class="vazio-curto">Não foi possível carregar os atendimentos.</p>';
+    return;
+  }
+  if (data.length === 0) {
+    caixa.innerHTML = '<p class="vazio-curto">Nenhum atendimento registrado.</p>';
+    return;
+  }
+  caixa.innerHTML = data.map((a) => {
+    const nomes = [...new Set(a.atendimento_item.map((i) => i.procedimento.nome))];
+    return `
+      <a class="linha-lista" href="atendimento-ficha.html?id=${a.id}">
+        <span><strong>${formatarData(a.data + 'T00:00')}</strong>
+        <small>${esc(nomes.join(', ') || 'Sem procedimentos lançados')}</small></span>
+        <i class="ti ti-chevron-right"></i>
+      </a>`;
+  }).join('');
+}
+
+document.getElementById('novo-atendimento').addEventListener('click', async (e) => {
+  e.preventDefault();
+  const { data, error } = await db
+    .from('atendimento')
+    .insert({ paciente_id: Number(id) })
+    .select('id')
+    .single();
+  if (error) {
+    console.error(error);
+    document.getElementById('msg').textContent = 'Não foi possível criar o atendimento.';
+    return;
+  }
+  location.href = `atendimento-ficha.html?id=${data.id}`;
+});
+
+exigirLogin().then((ok) => {
+  if (ok) {
+    carregar();
+    carregarAtendimentos();
+  }
+});

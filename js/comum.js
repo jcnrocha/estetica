@@ -59,3 +59,33 @@ function lerMoeda(campo) {
   const centavos = campo.value.replace(/\D/g, '');
   return centavos ? Number(centavos) / 100 : null;
 }
+
+function comprimirImagem(arquivo, ladoMaximo = 1600, qualidade = 0.8) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const escala = Math.min(1, ladoMaximo / Math.max(img.width, img.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * escala);
+      canvas.height = Math.round(img.height * escala);
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(img.src);
+      canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Falha ao comprimir'))), 'image/jpeg', qualidade);
+    };
+    img.onerror = reject;
+    img.src = URL.createObjectURL(arquivo);
+  });
+}
+
+async function enviarFoto(caminho, arquivo) {
+  const blob = await comprimirImagem(arquivo);
+  const { error } = await db.storage.from('fotos').upload(caminho, blob, { contentType: 'image/jpeg', upsert: true });
+  if (error) throw error;
+  return caminho;
+}
+
+async function linkFoto(caminho) {
+  const { data, error } = await db.storage.from('fotos').createSignedUrl(caminho, 3600);
+  if (error) throw error;
+  return data.signedUrl;
+}

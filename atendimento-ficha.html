@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Atendimento | Dra. Fernanda</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/estilo.css">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="img/icone-192.png">
+  <meta name="theme-color" content="#FAF8F6">
+</head>
+<body>
+  <header class="topo com-voltar">
+    <a class="voltar" href="paciente-lista.html" aria-label="Voltar"><i class="ti ti-arrow-left"></i></a>
+    <h1>Atendimento</h1>
+  </header>
+  <main class="pagina">
+    <p id="paciente" class="vazio-curto subtitulo"></p>
+
+    <nav class="abas">
+      <button class="aba ativa" data-aba="ficha"><i class="ti ti-clipboard-list"></i>Ficha</button>
+      <button class="aba" data-aba="rosto"><i class="ti ti-mood-smile"></i>Rosto</button>
+      <button class="aba" data-aba="fotos"><i class="ti ti-camera"></i>Fotos</button>
+      <button class="aba" data-aba="receita"><i class="ti ti-file-text"></i>Receita</button>
+    </nav>
+
+    <section id="aba-ficha">
+      <div class="cartao secao">
+        <label for="data">Data do atendimento</label>
+        <input id="data" type="date">
+      </div>
+
+      <div class="cartao secao">
+        <h2>Linhas da ficha</h2>
+        <div id="itens"><p class="vazio-curto">Carregando…</p></div>
+      </div>
+
+      <form id="form-item" class="cartao secao">
+        <h2 id="titulo-item">Nova linha</h2>
+        <label for="procedimento_id">Procedimento *</label>
+        <select id="procedimento_id" name="procedimento_id" required></select>
+        <div class="duas">
+          <div><label for="regiao">Região</label><input id="regiao" name="regiao" placeholder="Lábios"></div>
+          <div><label for="produto">Produto</label><input id="produto" name="produto"></div>
+        </div>
+        <div class="duas">
+          <div><label for="quantidade">Quantidade</label><input id="quantidade" name="quantidade" type="number" min="0" step="0.01" inputmode="decimal"></div>
+          <div><label for="unidade">Unidade</label>
+            <select id="unidade" name="unidade">
+              <option value=""></option><option>mL</option><option>U</option><option>fios</option><option>mg</option><option>sessão</option>
+            </select>
+          </div>
+        </div>
+        <label for="canula">Cânula / agulha</label>
+        <input id="canula" name="canula" placeholder="22G 50mm">
+        <label for="observacao">Observação</label>
+        <input id="observacao" name="observacao">
+        <button class="botao" type="submit">Salvar linha</button>
+        <button class="botao-sec" type="button" id="cancelar-item" hidden>Cancelar edição</button>
+      </form>
+    </section>
+
+    <section id="aba-rosto" hidden><div class="cartao secao"><p class="vazio-curto">Em construção: próxima etapa.</p></div></section>
+    <section id="aba-fotos" hidden><div class="cartao secao"><p class="vazio-curto">Em construção: próxima etapa.</p></div></section>
+    <section id="aba-receita" hidden>
+      <form id="form-receita">
+        <div class="cartao secao">
+          <h2>Prescrição</h2>
+          <textarea id="prescricao" aria-label="Prescrição" placeholder="Medicamento, dose e por quanto tempo"></textarea>
+        </div>
+        <div class="cartao secao">
+          <h2>Observação</h2>
+          <textarea id="obs-atendimento" aria-label="Observação do atendimento"></textarea>
+        </div>
+        <button class="botao" type="submit">Salvar receita e observação</button>
+        <p id="msg-receita" class="msg-ok"></p>
+      </form>
+      <div class="cartao secao">
+        <h2>Termo de consentimento</h2>
+        <div id="termo"><p class="vazio-curto">Nenhuma foto do termo assinado.</p></div>
+        <label class="botao-sec botao-arquivo">
+          <i class="ti ti-camera"></i> <span id="rotulo-termo">Fotografar termo assinado</span>
+          <input id="arquivo-termo" type="file" accept="image/*" capture="environment" hidden>
+        </label>
+      </div>
+    </section>
+
+    <p id="msg" class="msg-erro"></p>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/pwa.js"></script>
+  <script src="js/comum.js"></script>
+  <script src="js/atendimento-ficha.js"></script>
+</body>
+</html>
