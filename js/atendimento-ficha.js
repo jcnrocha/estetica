@@ -5,6 +5,9 @@ const btnCancelarItem = document.getElementById('cancelar-item');
 const CORES = ['#9E6478', '#4F7CAC', '#5E8C6A', '#C98B3A', '#6B5B95', '#3C8D93', '#B85450', '#5C6B73'];
 let itens = [];
 let atendimento = null;
+let fotos = {};
+let fotosCarregadas = false;
+const ANGULOS = [['frente', 'Frente'], ['perfil_dir', 'Perfil direito'], ['perfil_esq', 'Perfil esquerdo']];
 let itemEditando = null;
 
 function corDoItem(indice) {
@@ -18,6 +21,7 @@ document.querySelectorAll('.aba').forEach((botao) => {
     botao.classList.add('ativa');
     document.querySelectorAll('main > section').forEach((s) => { s.hidden = true; });
     document.getElementById('aba-' + botao.dataset.aba).hidden = false;
+    if (botao.dataset.aba === 'fotos' && !fotosCarregadas) carregarFotos();
   });
 });
 
@@ -209,6 +213,114 @@ document.getElementById('arquivo-termo').addEventListener('change', async (e) =>
     msg.textContent = 'Não foi possível enviar a foto do termo.';
   }
   e.target.value = '';
+});
+
+// ---------- aba Fotos ----------
+async function carregarFotos() {
+  fotosCarregadas = true;
+  const { data, error } = await db.from('foto').select('*').eq('atendimento_id', id);
+  if (error) {
+    console.error(error);
+    msg.textContent = 'Não foi possível carregar as fotos.';
+    return;
+  }
+  fotos = {};
+  for (const f of data) {
+    try {
+      fotos[`${f.momento}-${f.angulo}`] = { ...f, url: await linkFoto(f.arquivo) };
+    } catch (erro) {
+      console.error(erro);
+    }
+  }
+  montarEspacos('antes');
+  montarEspacos('depois');
+}
+
+function montarEspacos(momento) {
+  const caixa = document.getElementById('fotos-' + momento);
+  caixa.innerHTML = ANGULOS.map(([angulo, rotulo]) => {
+    const f = fotos[`${momento}-${angulo}`];
+    const conteudo = f
+      ? `<img src="${f.url}" alt="${rotulo}"><button type="button" class="remover-foto" data-chave="${momento}-${angulo}" aria-label="Remover foto"><i class="ti ti-x"></i></button>`
+      : '<i class="ti ti-camera-plus"></i>';
+    return `
+      <div class="espaco">
+        <label class="slot ${f ? 'com-foto' : ''}" id="slot-${momento}-${angulo}">
+          ${conteudo}
+          <input type="file" accept="image/*" capture="environment" hidden data-momento="${momento}" data-angulo="${angulo}">
+        </label>
+        <small>${rotulo}</small>
+      </div>`;
+  }).join('');
+
+  caixa.querySelectorAll('input[type=file]').forEach((entrada) => {
+    entrada.addEventListener('change', enviarFotoDoEspaco);
+  });
+  caixa.querySelectorAll('.remover-foto').forEach((b) => {
+    b.addEventListener('click', removerFoto);
+  });
+}
+
+async function enviarFotoDoEspaco(e) {
+  const arquivo = e.target.files[0];
+  if (!arquivo) return;
+  const { momento, angulo } = e.target.dataset;
+  const slot = document.getElementById(`slot-${momento}-${angulo}`);
+  slot.classList.add('enviando');
+  try {
+    const caminho = await enviarFoto(`${atendimento.paciente_id}/${id}/${momento}-${angulo}.jpg`, arquivo);
+    const { data, error } = await db
+      .from('foto')
+      .upsert({ atendimento_id: id, momento, angulo, arquivo: caminho }, { onConflict: 'atendimento_id,momento,angulo' })
+      .select()
+      .single();
+    if (error) throw error;
+    fotos[`${momento}-${angulo}`] = { ...data, url: await linkFoto(caminho) };
+  } catch (erro) {
+    console.error(erro);
+    msg.textContent = 'Não foi possível enviar a foto.';
+  }
+  montarEspacos(momento);
+  document.getElementById('comparacao').hidden = true;
+}
+
+async function removerFoto(e) {
+  e.preventDefault();
+  e.stopPropagation();
+  const chave = e.currentTarget.dataset.chave;
+  const f = fotos[chave];
+  if (!confirm('Remover esta foto?')) return;
+  const { error } = await db.from('foto').delete().eq('id', f.id);
+  if (error) {
+    console.error(error);
+    msg.textContent = 'Não foi possível remover a foto.';
+    return;
+  }
+  await db.storage.from('fotos').remove([f.arquivo]);
+  delete fotos[chave];
+  montarEspacos(chave.split('-')[0]);
+  document.getElementById('comparacao').hidden = true;
+}
+
+document.getElementById('btn-comparar').addEventListener('click', () => {
+  const caixa = document.getElementById('comparacao');
+  if (!caixa.hidden) {
+    caixa.hidden = true;
+    return;
+  }
+  const pares = ANGULOS.filter(([angulo]) => fotos[`antes-${angulo}`] && fotos[`depois-${angulo}`]);
+  caixa.innerHTML = pares.length === 0
+    ? '<div class="cartao secao"><p class="vazio-curto">Para comparar, é preciso ter a foto de antes e a de depois do mesmo ângulo.</p></div>'
+    : pares.map(([angulo, rotulo]) => `
+      <div class="cartao secao">
+        <h2>${rotulo}</h2>
+        <div class="par">
+          <figure><img src="${fotos[`antes-${angulo}`].url}" alt="Antes"><figcaption>Antes</figcaption></figure>
+          <figure><img src="${fotos[`depois-${angulo}`].url}" alt="Depois"><figcaption>Depois</figcaption></figure>
+        </div>
+      </div>`).join('');
+  caixa.hidden = false;
+  caixa.scrollIntoView({ behavior: 'smooth' });
 });
 
 exigirLogin().then((ok) => {
