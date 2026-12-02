@@ -158,8 +158,8 @@ async function executar(ag, acao) {
   }
   if (acao === 'realizado') {
     location.href = ag.atendimento_id
-      ? `atendimento-ficha.html?id=${ag.atendimento_id}`
-      : `atendimento-ficha.html?paciente=${ag.paciente_id}&agendamento=${ag.id}`;
+      ? `atendimento-ficha.html?id=${ag.atendimento_id}&de=agenda&data=${textoData(dia)}`
+      : `atendimento-ficha.html?paciente=${ag.paciente_id}&agendamento=${ag.id}&de=agenda&data=${textoData(dia)}`;
     return;
   }
   if (acao === ag.status) return;

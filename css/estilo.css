@@ -65,6 +65,10 @@ select { background: #fff; }
 .contatos a { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 20px; background: var(--rose-cl); color: var(--rose-txt); text-decoration: none; font-size: 13px; }
 .alerta { background: #FBF3E6; color: #8A5A00; border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; font-size: 14px; display: flex; gap: 8px; }
 .alerta .ti { font-size: 20px; }
+.retorno { background: var(--rose-cl); color: var(--rose-txt); border-radius: 12px; padding: 12px 14px; margin: 14px 0; font-size: 14px; }
+.retorno small { display: block; margin-top: 2px; }
+.retorno .ti { font-size: 18px; vertical-align: -3px; }
+.retorno .botao-sec { display: block; text-align: center; text-decoration: none; }
 .titulo-secao { display: flex; justify-content: space-between; align-items: center; }
 .titulo-secao a { font-size: 13px; color: var(--rose-esc); text-decoration: none; }
 .dado { margin-top: 10px; }

@@ -3,6 +3,9 @@ const id = Number(parametros.get('id')) || null;
 const pacienteNovo = Number(parametros.get('paciente')) || null;
 const agendamentoOrigem = Number(parametros.get('agendamento')) || null;
 const modoNovo = !id;
+const deAgenda = parametros.get('de') === 'agenda';
+const urlAgenda = `agendamento-kanban.html?data=${parametros.get('data') || ''}`;
+const sufixoAgenda = deAgenda ? `&de=agenda&data=${parametros.get('data') || ''}` : '';
 let idCriado = null;
 let proximoIdTemporario = -1;
 const msg = document.getElementById('msg');
@@ -54,12 +57,33 @@ async function carregarAtendimento() {
     return;
   }
   document.getElementById('paciente').textContent = data.paciente.nome;
-  document.querySelector('.voltar').href = `paciente-ficha.html?id=${data.paciente_id}`;
+  document.querySelector('.voltar').href = deAgenda ? urlAgenda : `paciente-ficha.html?id=${data.paciente_id}`;
   document.getElementById('data').value = data.data;
   atendimento = data;
   document.getElementById('prescricao').value = data.prescricao ?? '';
   document.getElementById('obs-atendimento').value = data.observacao ?? '';
   mostrarTermo();
+  mostrarRetorno();
+}
+
+// ---------- retorno sugerido ----------
+function mostrarRetorno() {
+  const caixa = document.getElementById('retorno');
+  const comPrazo = itens.filter((i) => i.procedimento.dias_retorno);
+  if (!atendimento || comPrazo.length === 0) {
+    caixa.hidden = true;
+    return;
+  }
+  const menor = comPrazo.reduce((a, b) => (b.procedimento.dias_retorno < a.procedimento.dias_retorno ? b : a));
+  const dias = menor.procedimento.dias_retorno;
+  const [ano, mes, dia] = document.getElementById('data').value.split('-').map(Number);
+  const retorno = new Date(ano, mes - 1, dia + dias);
+  const texto = `${retorno.getFullYear()}-${String(retorno.getMonth() + 1).padStart(2, '0')}-${String(retorno.getDate()).padStart(2, '0')}`;
+  caixa.innerHTML = `
+    <p><i class="ti ti-calendar-repeat"></i> Retorno sugerido: <strong>${retorno.toLocaleDateString('pt-BR')}</strong></p>
+    <small>${esc(menor.procedimento.nome)} · ${dias} dias</small>
+    <a class="botao-sec" href="agendamento-cadastro.html?paciente=${atendimento.paciente_id}&data=${texto}">Agendar retorno</a>`;
+  caixa.hidden = false;
 }
 
 async function prepararNovo() {
@@ -71,12 +95,12 @@ async function prepararNovo() {
   }
   document.querySelector('.topo h1').textContent = 'Novo atendimento';
   document.getElementById('paciente').textContent = data.nome;
-  document.querySelector('.voltar').href = `paciente-ficha.html?id=${pacienteNovo}`;
+  document.querySelector('.voltar').href = deAgenda ? urlAgenda : `paciente-ficha.html?id=${pacienteNovo}`;
   const hoje = new Date();
   hoje.setMinutes(hoje.getMinutes() - hoje.getTimezoneOffset());
   document.getElementById('data').value = hoje.toISOString().slice(0, 10);
   document.getElementById('acoes-novo').hidden = false;
-  formItem.querySelector('button[type=submit]').textContent = 'Adicionar linha';
+  formItem.querySelector('button[type=submit]').textContent = 'Adicionar Procedimento';
   document.querySelectorAll('.aba:not([data-aba="ficha"])').forEach((b) => b.classList.add('bloqueada'));
   mostrarItens();
 }
@@ -87,7 +111,9 @@ document.getElementById('data').addEventListener('change', async (e) => {
   if (error) {
     console.error(error);
     msg.textContent = 'Não foi possível alterar a data.';
+    return;
   }
+  mostrarRetorno();
 });
 
 // ---------- procedimentos (lista do catálogo) ----------
@@ -114,7 +140,7 @@ function removerOpcoesTemporarias() {
 async function carregarItens() {
   const { data, error } = await db
     .from('atendimento_item')
-    .select('*, procedimento(nome)')
+    .select('*, procedimento(nome, dias_retorno)')
     .eq('atendimento_id', id)
     .order('id');
   if (error) {
@@ -124,6 +150,7 @@ async function carregarItens() {
   }
   itens = data;
   mostrarItens();
+  mostrarRetorno();
   if (!itens.some((i) => i.id === itemMarcado)) itemMarcado = itens.length ? itens[0].id : null;
   montarMarcadores();
   if (pontosCarregados) desenharRosto();
@@ -272,20 +299,43 @@ document.getElementById('salvar-atendimento').addEventListener('click', async (e
     botao.textContent = 'Salvar atendimento';
     return;
   }
-  if (agendamentoOrigem) {
+  const agendamentoLigar = agendamentoOrigem || await buscarAgendamentoDoDia();
+  if (agendamentoLigar) {
     const { error: erroAgenda } = await db
       .from('agendamento')
       .update({ status: 'realizado', atendimento_id: idCriado })
-      .eq('id', agendamentoOrigem);
+      .eq('id', agendamentoLigar);
     if (erroAgenda) console.error(erroAgenda);
   }
-  location.replace(`atendimento-ficha.html?id=${idCriado}`);
+  location.replace(`atendimento-ficha.html?id=${idCriado}${sufixoAgenda}`);
 });
 
 document.getElementById('cancelar-atendimento').addEventListener('click', () => {
   if (itens.length > 0 && !confirm('Descartar este atendimento? As linhas lançadas serão perdidas.')) return;
-  location.href = `paciente-ficha.html?id=${pacienteNovo}`;
+  location.href = deAgenda ? urlAgenda : `paciente-ficha.html?id=${pacienteNovo}`;
 });
+
+// agendamento do paciente no dia do atendimento, ainda sem atendimento ligado (D65)
+async function buscarAgendamentoDoDia() {
+  const [ano, mes, dia] = document.getElementById('data').value.split('-').map(Number);
+  const inicio = new Date(ano, mes - 1, dia);
+  const fim = new Date(ano, mes - 1, dia + 1);
+  const { data, error } = await db
+    .from('agendamento')
+    .select('id')
+    .eq('paciente_id', pacienteNovo)
+    .in('status', ['agendado', 'confirmado'])
+    .is('atendimento_id', null)
+    .gte('inicio', inicio.toISOString())
+    .lt('inicio', fim.toISOString())
+    .order('inicio')
+    .limit(1);
+  if (error) {
+    console.error(error);
+    return null;
+  }
+  return data.length ? data[0].id : null;
+}
 
 // ---------- aba Receita ----------
 document.getElementById('form-receita').addEventListener('submit', async (e) => {
