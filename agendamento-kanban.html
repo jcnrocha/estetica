@@ -14,13 +14,19 @@
 <body>
   <header class="topo larga"><h1>Agenda</h1></header>
   <main class="pagina larga">
+    <div class="seletor-vista" id="seletor-vista">
+      <button type="button" data-vista="dia">Dia</button>
+      <button type="button" data-vista="semana">Semana</button>
+      <button type="button" data-vista="mes">Mês</button>
+    </div>
     <div class="dia-nav">
-      <button type="button" id="dia-anterior" aria-label="Dia anterior">‹</button>
+      <button type="button" id="dia-anterior" aria-label="Anterior">‹</button>
       <div><strong id="dia-titulo"></strong><small id="dia-resumo"></small></div>
-      <button type="button" id="dia-seguinte" aria-label="Dia seguinte">›</button>
+      <button type="button" id="dia-seguinte" aria-label="Seguinte">›</button>
     </div>
     <div class="abas-col" id="abas-col"></div>
     <div class="quadro" id="quadro"></div>
+    <div class="calendario" id="calendario" hidden></div>
     <p id="msg" class="msg-erro"></p>
   </main>
   <a class="fab" id="novo" href="agendamento-cadastro.html" aria-label="Novo agendamento"><i class="ti ti-plus"></i></a>

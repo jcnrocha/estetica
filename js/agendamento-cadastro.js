@@ -71,6 +71,8 @@ function marcarProcedimento(procId, nome) {
   caixa.checked = true;
 }
 
+let agendamentoAtual = null;
+
 async function carregarAgendamento() {
   const { data, error } = await db
     .from('agendamento')
@@ -82,6 +84,7 @@ async function carregarAgendamento() {
     msg.textContent = 'Agendamento não encontrado.';
     return;
   }
+  agendamentoAtual = data;
   pacienteId = data.paciente_id;
   busca.value = data.paciente.nome + (data.paciente.ativo ? '' : ' (inativo)');
   const inicio = new Date(data.inicio);
@@ -123,7 +126,15 @@ form.addEventListener('submit', async (e) => {
     duracao_min: document.getElementById('duracao_min').value ? Number(document.getElementById('duracao_min').value) : null,
     observacao: document.getElementById('observacao').value.trim() || null
   };
-  if (id) dados.status = document.getElementById('status').value;
+  // "Realizado" sem atendimento ligado: mantém a situação anterior e abre o atendimento novo (D68)
+  let abrirAtendimento = false;
+  if (id) {
+    dados.status = document.getElementById('status').value;
+    if (dados.status === 'realizado' && !agendamentoAtual.atendimento_id) {
+      dados.status = agendamentoAtual.status;
+      abrirAtendimento = true;
+    }
+  }
 
   const consulta = id
     ? db.from('agendamento').update(dados).eq('id', id).select('id').single()
@@ -153,7 +164,9 @@ form.addEventListener('submit', async (e) => {
       return;
     }
   }
-  location.href = `agendamento-kanban.html?data=${data}`;
+  location.href = abrirAtendimento
+    ? `atendimento-ficha.html?paciente=${pacienteId}&agendamento=${id}&de=agenda&data=${data}`
+    : `agendamento-kanban.html?data=${data}`;
 });
 
 exigirLogin().then(async (ok) => {

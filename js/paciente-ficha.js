@@ -119,11 +119,49 @@ async function carregarAtendimentos() {
   }).join('');
 }
 
+// ---------- próximos agendamentos (D67) ----------
+const SITUACAO = { agendado: 'Agendado', confirmado: 'Confirmado' };
+
+async function carregarAgendamentos() {
+  const caixa = document.getElementById('agendamentos');
+  const { data, error } = await db
+    .from('agendamento')
+    .select('id, inicio, status, agendamento_procedimento(procedimento(nome))')
+    .eq('paciente_id', id)
+    .in('status', ['agendado', 'confirmado'])
+    .gte('inicio', new Date().toISOString())
+    .order('inicio')
+    .limit(5);
+
+  if (error) {
+    console.error(error);
+    caixa.innerHTML = '<p class="vazio-curto">Não foi possível carregar os agendamentos.</p>';
+    return;
+  }
+  if (data.length === 0) {
+    caixa.innerHTML = '<p class="vazio-curto">Nenhum agendamento futuro.</p>';
+    return;
+  }
+  caixa.innerHTML = data.map((ag) => {
+    const quando = new Date(ag.inicio);
+    const dia = quando.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' }).replace('.', '');
+    const hora = quando.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    const nomes = ag.agendamento_procedimento.map((x) => x.procedimento.nome).join(', ');
+    return `
+      <a class="linha-lista" href="agendamento-cadastro.html?id=${ag.id}">
+        <span><strong>${dia.charAt(0).toUpperCase() + dia.slice(1)} · ${hora}</strong>
+        <small>${esc(nomes || 'Sem procedimento previsto')} · ${SITUACAO[ag.status]}</small></span>
+        <i class="ti ti-chevron-right"></i>
+      </a>`;
+  }).join('');
+}
+
 document.getElementById('novo-atendimento').href = `atendimento-ficha.html?paciente=${id}`;
 
 exigirLogin().then((ok) => {
   if (ok) {
     carregar();
+    carregarAgendamentos();
     carregarAtendimentos();
   }
 });

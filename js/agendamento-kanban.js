@@ -9,6 +9,40 @@ let dia = lerDiaDaUrl();
 let agendamentos = [];
 let selecionado = null;
 let destaque = null;
+let vista = lerVista();
+const CORES_STATUS = { agendado: '#C48B9F', confirmado: '#4F7CAC', realizado: '#2E7D5B', faltou: '#B3261E', cancelado: '#8A817D' };
+
+// visualização: ?vista= na URL, senão a última usada neste aparelho, senão "dia" (D69)
+function lerVista() {
+  const daUrl = new URLSearchParams(location.search).get('vista');
+  if (['dia', 'semana', 'mes'].includes(daUrl)) return daUrl;
+  try {
+    const salva = localStorage.getItem('vistaAgenda');
+    if (['dia', 'semana', 'mes'].includes(salva)) return salva;
+  } catch (e) { /* sem armazenamento: usa o dia */ }
+  return 'dia';
+}
+
+function guardarVista() {
+  try { localStorage.setItem('vistaAgenda', vista); } catch (e) { /* ignora */ }
+}
+
+// início e fim (exclusivo) do período mostrado
+function periodo() {
+  const inicio = new Date(dia);
+  if (vista === 'semana') inicio.setDate(inicio.getDate() - ((inicio.getDay() + 6) % 7)); // segunda-feira
+  if (vista === 'mes') inicio.setDate(1);
+  const fim = new Date(inicio);
+  if (vista === 'dia') fim.setDate(fim.getDate() + 1);
+  if (vista === 'semana') fim.setDate(fim.getDate() + 7);
+  if (vista === 'mes') fim.setMonth(fim.getMonth() + 1);
+  return { inicio, fim };
+}
+
+function diaCurto(d) {
+  const t = d.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' }).replace('.', '');
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
 
 function colunaDoStatus(status) {
   return ['faltou', 'cancelado'].includes(status) ? 'outros' : status;
@@ -30,20 +64,33 @@ function hora(iso) {
 }
 
 async function carregar() {
-  const fim = new Date(dia);
-  fim.setDate(fim.getDate() + 1);
-  history.replaceState(null, '', `?data=${textoData(dia)}`);
-  document.getElementById('novo').href = `agendamento-cadastro.html?data=${textoData(dia)}`;
+  const { inicio, fim } = periodo();
+  history.replaceState(null, '', `?data=${textoData(dia)}&vista=${vista}`);
+  document.querySelectorAll('#seletor-vista button').forEach((b) => b.classList.toggle('ativo', b.dataset.vista === vista));
 
   const hoje = new Date();
   hoje.setHours(0, 0, 0, 0);
-  const nomeDia = dia.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' });
-  document.getElementById('dia-titulo').textContent = nomeDia.charAt(0).toUpperCase() + nomeDia.slice(1);
+  const hojeNoPeriodo = hoje >= inicio && hoje < fim;
+  // "+" sugere: o dia mostrado; na semana/mês, hoje (se estiver no período) ou o primeiro dia
+  const sugestao = vista === 'dia' ? dia : (hojeNoPeriodo ? hoje : inicio);
+  document.getElementById('novo').href = `agendamento-cadastro.html?data=${textoData(sugestao)}`;
+
+  let titulo;
+  if (vista === 'dia') {
+    titulo = dia.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' });
+  } else if (vista === 'semana') {
+    const ultimo = new Date(fim);
+    ultimo.setDate(ultimo.getDate() - 1);
+    titulo = `${inicio.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} a ${ultimo.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}`;
+  } else {
+    titulo = inicio.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+  }
+  document.getElementById('dia-titulo').textContent = titulo.charAt(0).toUpperCase() + titulo.slice(1);
 
   const { data, error } = await db
     .from('agendamento')
     .select('id, inicio, status, paciente_id, atendimento_id, paciente(nome), agendamento_procedimento(procedimento(nome))')
-    .gte('inicio', dia.toISOString())
+    .gte('inicio', inicio.toISOString())
     .lt('inicio', fim.toISOString())
     .order('inicio');
   if (error) {
@@ -53,9 +100,15 @@ async function carregar() {
   }
   agendamentos = data;
   const total = agendamentos.length;
+  const agora = { dia: 'Hoje · ', semana: 'Esta semana · ', mes: 'Este mês · ' }[vista];
   document.getElementById('dia-resumo').textContent =
-    (dia.getTime() === hoje.getTime() ? 'Hoje · ' : '') + (total === 1 ? '1 agendamento' : `${total} agendamentos`);
-  montarQuadro();
+    (hojeNoPeriodo ? agora : '') + (total === 1 ? '1 agendamento' : `${total} agendamentos`);
+  const mes = vista === 'mes';
+  document.getElementById('quadro').hidden = mes;
+  document.getElementById('abas-col').hidden = mes;
+  document.getElementById('calendario').hidden = !mes;
+  if (mes) montarCalendario(inicio, fim, hoje);
+  else montarQuadro();
 }
 
 function montarQuadro() {
@@ -85,7 +138,7 @@ function montarQuadro() {
       const st = a.status === 'faltou' ? 'Faltou' : a.status === 'cancelado' ? 'Cancelado' : '';
       return `
         <div class="cartao-ag st-${a.status}" draggable="true" data-id="${a.id}">
-          <div class="hora">${hora(a.inicio)}</div>
+          <div class="hora">${vista === 'semana' ? `<small>${diaCurto(new Date(a.inicio))} · </small>` : ''}${hora(a.inicio)}</div>
           <div class="pac">${esc(a.paciente.nome)}</div>
           ${procs ? `<div class="procs">${procs}</div>` : ''}
           ${st ? `<div class="st">${st}</div>` : ''}
@@ -131,7 +184,8 @@ function montarQuadro() {
 
 function abrirFolha(ag) {
   selecionado = ag;
-  document.getElementById('folha-titulo').textContent = `${hora(ag.inicio)} · ${ag.paciente.nome}`;
+  const quando = vista === 'dia' ? hora(ag.inicio) : `${diaCurto(new Date(ag.inicio))} ${hora(ag.inicio)}`;
+  document.getElementById('folha-titulo').textContent = `${quando} · ${ag.paciente.nome}`;
   document.getElementById('folha-sub').textContent =
     ag.agendamento_procedimento.map((x) => x.procedimento.nome).join(', ') || 'Procedimento a definir';
   document.querySelectorAll('#folha [data-acao]').forEach((b) => {
@@ -153,13 +207,13 @@ async function executar(ag, acao) {
     return;
   }
   if (acao === 'ficha') {
-    location.href = `paciente-ficha.html?id=${ag.paciente_id}&de=agenda&data=${textoData(dia)}`;
+    location.href = `paciente-ficha.html?id=${ag.paciente_id}&de=agenda&data=${textoData(new Date(ag.inicio))}`;
     return;
   }
   if (acao === 'realizado') {
     location.href = ag.atendimento_id
-      ? `atendimento-ficha.html?id=${ag.atendimento_id}&de=agenda&data=${textoData(dia)}`
-      : `atendimento-ficha.html?paciente=${ag.paciente_id}&agendamento=${ag.id}&de=agenda&data=${textoData(dia)}`;
+      ? `atendimento-ficha.html?id=${ag.atendimento_id}&de=agenda&data=${textoData(new Date(ag.inicio))}`
+      : `atendimento-ficha.html?paciente=${ag.paciente_id}&agendamento=${ag.id}&de=agenda&data=${textoData(new Date(ag.inicio))}`;
     return;
   }
   if (acao === ag.status) return;
@@ -181,13 +235,52 @@ document.querySelectorAll('#folha [data-acao]').forEach((b) => {
 });
 document.getElementById('fechar-folha').addEventListener('click', fecharFolha);
 
-document.getElementById('dia-anterior').addEventListener('click', () => {
-  dia.setDate(dia.getDate() - 1);
+// ---------- calendário do mês ----------
+function montarCalendario(inicio, fim, hoje) {
+  const caixa = document.getElementById('calendario');
+  const porDia = {};
+  agendamentos.forEach((a) => {
+    const chave = textoData(new Date(a.inicio));
+    (porDia[chave] = porDia[chave] || []).push(a);
+  });
+  let html = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map((d) => `<div class="cal-semana">${d}</div>`).join('');
+  html += '<div class="cal-vazio"></div>'.repeat((inicio.getDay() + 6) % 7);
+  for (const d = new Date(inicio); d < fim; d.setDate(d.getDate() + 1)) {
+    const lista = porDia[textoData(d)] || [];
+    const bolinhas = lista.slice(0, 6).map((a) => `<i style="background:${CORES_STATUS[a.status]}"></i>`).join('');
+    html += `
+      <button type="button" class="cal-dia${d.getTime() === hoje.getTime() ? ' hoje' : ''}${lista.length ? ' com' : ''}" data-dia="${textoData(d)}">
+        <span class="num">${d.getDate()}</span>
+        ${lista.length ? `<span class="qtd">${lista.length}</span><span class="bolinhas">${bolinhas}</span>` : ''}
+      </button>`;
+  }
+  caixa.innerHTML = html;
+  caixa.querySelectorAll('.cal-dia').forEach((b) => {
+    b.addEventListener('click', () => {
+      dia = new Date(b.dataset.dia + 'T00:00');
+      vista = 'dia';
+      guardarVista();
+      carregar();
+    });
+  });
+}
+
+// ---------- navegação ----------
+function andar(passo) {
+  if (vista === 'dia') dia.setDate(dia.getDate() + passo);
+  if (vista === 'semana') dia.setDate(dia.getDate() + 7 * passo);
+  if (vista === 'mes') dia = new Date(dia.getFullYear(), dia.getMonth() + passo, 1);
   carregar();
-});
-document.getElementById('dia-seguinte').addEventListener('click', () => {
-  dia.setDate(dia.getDate() + 1);
-  carregar();
+}
+document.getElementById('dia-anterior').addEventListener('click', () => andar(-1));
+document.getElementById('dia-seguinte').addEventListener('click', () => andar(1));
+
+document.querySelectorAll('#seletor-vista button').forEach((b) => {
+  b.addEventListener('click', () => {
+    vista = b.dataset.vista;
+    guardarVista();
+    carregar();
+  });
 });
 
 exigirLogin().then((ok) => { if (ok) carregar(); });
