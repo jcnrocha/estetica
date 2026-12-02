@@ -1,5 +1,5 @@
 db.auth.getSession().then(({ data }) => {
-  if (data.session) location.href = 'paciente-lista.html';
+  if (data.session) location.href = 'inicio.html';
 });
 
 document.getElementById('form-login').addEventListener('submit', async (e) => {
@@ -24,5 +24,5 @@ document.getElementById('form-login').addEventListener('submit', async (e) => {
     botao.textContent = 'Entrar';
     return;
   }
-  location.href = 'paciente-lista.html';
+  location.href = 'inicio.html';
 });

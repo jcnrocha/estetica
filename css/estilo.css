@@ -119,3 +119,23 @@ summary { font-size: 14px; cursor: pointer; color: var(--texto2); }
 .cor-mini { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
 .secao .filtro { margin: 10px 0; }
 .chip.ativo .cor-mini { box-shadow: 0 0 0 2px #fff; }
+.aba.bloqueada { opacity: .4; }
+#acoes-novo { margin-top: 4px; }
+.inicio { min-height: 100vh; background: radial-gradient(circle at 20% 30%, #3A1C22 0%, #1E0E11 55%, #140A0C 100%); color: #F2E6D8; overflow: hidden; position: relative; }
+.inicio .foto-fundo { position: absolute; top: 0; right: 0; height: 100%; width: 62%; object-fit: cover; object-position: center top; -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 45%); mask-image: linear-gradient(to right, transparent 0%, #000 45%); }
+.inicio .conteudo { position: relative; min-height: 100vh; display: flex; flex-direction: column; justify-content: space-between; padding: 28vh 24px 28px; max-width: 640px; }
+.menu-inicio { display: flex; flex-direction: column; gap: 22px; }
+.item-menu { display: flex; align-items: center; gap: 16px; color: #F2E6D8; text-decoration: none; font-size: 17px; }
+.item-menu .circulo { width: 48px; height: 48px; border-radius: 50%; border: 1px solid rgba(232, 214, 190, .75); display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+.item-menu small { display: block; font-size: 12px; color: rgba(242, 230, 216, .55); }
+.item-menu.em-breve { opacity: .55; pointer-events: none; }
+.logo { display: flex; align-items: center; gap: 14px; margin-top: 48px; }
+.logo .monograma { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 44px; color: #F2E6D8; letter-spacing: 1px; }
+.logo .divisor { width: 1px; height: 44px; background: rgba(232, 214, 190, .6); }
+.logo .nome { font-family: 'Cormorant Garamond', serif; font-size: 15px; letter-spacing: 3px; line-height: 1.25; color: #E8D6BE; text-transform: uppercase; }
+.logo-sub { font-size: 10px; letter-spacing: 3px; color: rgba(232, 214, 190, .7); text-transform: uppercase; margin-top: 8px; }
+.inicio .sombra { position: absolute; inset: 0; background: linear-gradient(to top, rgba(20, 10, 12, .9) 0%, rgba(20, 10, 12, 0) 32%); }
+@media (min-width: 768px) {
+  .inicio .foto-fundo { width: auto; max-width: 62%; }
+}
+.botao-conta { position: fixed; right: 20px; bottom: 24px; width: 48px; height: 48px; border-radius: 50%; border: 1px solid rgba(232, 214, 190, .75); color: #F2E6D8; background: rgba(20, 10, 12, .45); display: flex; align-items: center; justify-content: center; font-size: 24px; text-decoration: none; z-index: 2; }

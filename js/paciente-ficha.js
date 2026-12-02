@@ -114,20 +114,7 @@ async function carregarAtendimentos() {
   }).join('');
 }
 
-document.getElementById('novo-atendimento').addEventListener('click', async (e) => {
-  e.preventDefault();
-  const { data, error } = await db
-    .from('atendimento')
-    .insert({ paciente_id: Number(id) })
-    .select('id')
-    .single();
-  if (error) {
-    console.error(error);
-    document.getElementById('msg').textContent = 'Não foi possível criar o atendimento.';
-    return;
-  }
-  location.href = `atendimento-ficha.html?id=${data.id}`;
-});
+document.getElementById('novo-atendimento').href = `atendimento-ficha.html?paciente=${id}`;
 
 exigirLogin().then((ok) => {
   if (ok) {

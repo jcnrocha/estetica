@@ -1,4 +1,9 @@
-const id = Number(new URLSearchParams(location.search).get('id'));
+const parametros = new URLSearchParams(location.search);
+const id = Number(parametros.get('id')) || null;
+const pacienteNovo = Number(parametros.get('paciente')) || null;
+const modoNovo = !id;
+let idCriado = null;
+let proximoIdTemporario = -1;
 const msg = document.getElementById('msg');
 const formItem = document.getElementById('form-item');
 const btnCancelarItem = document.getElementById('cancelar-item');
@@ -21,6 +26,11 @@ function corDoItem(indice) {
 // ---------- abas ----------
 document.querySelectorAll('.aba').forEach((botao) => {
   botao.addEventListener('click', () => {
+    if (modoNovo && botao.dataset.aba !== 'ficha') {
+      msg.textContent = 'Salve o atendimento para liberar esta aba.';
+      return;
+    }
+    msg.textContent = '';
     document.querySelectorAll('.aba').forEach((b) => b.classList.remove('ativa'));
     botao.classList.add('ativa');
     document.querySelectorAll('main > section').forEach((s) => { s.hidden = true; });
@@ -51,8 +61,27 @@ async function carregarAtendimento() {
   mostrarTermo();
 }
 
+async function prepararNovo() {
+  const { data, error } = await db.from('paciente').select('nome').eq('id', pacienteNovo).single();
+  if (error) {
+    console.error(error);
+    msg.textContent = 'Paciente não encontrado.';
+    return;
+  }
+  document.querySelector('.topo h1').textContent = 'Novo atendimento';
+  document.getElementById('paciente').textContent = data.nome;
+  document.querySelector('.voltar').href = `paciente-ficha.html?id=${pacienteNovo}`;
+  const hoje = new Date();
+  hoje.setMinutes(hoje.getMinutes() - hoje.getTimezoneOffset());
+  document.getElementById('data').value = hoje.toISOString().slice(0, 10);
+  document.getElementById('acoes-novo').hidden = false;
+  formItem.querySelector('button[type=submit]').textContent = 'Adicionar linha';
+  document.querySelectorAll('.aba:not([data-aba="ficha"])').forEach((b) => b.classList.add('bloqueada'));
+  mostrarItens();
+}
+
 document.getElementById('data').addEventListener('change', async (e) => {
-  if (!e.target.value) return;
+  if (modoNovo || !e.target.value) return;
   const { error } = await db.from('atendimento').update({ data: e.target.value }).eq('id', id);
   if (error) {
     console.error(error);
@@ -66,6 +95,18 @@ async function carregarProcedimentos() {
   document.getElementById('procedimento_id').innerHTML =
     '<option value=""></option>' +
     (data || []).map((p) => `<option value="${p.id}">${esc(p.nome)}</option>`).join('');
+}
+
+function garantirOpcaoProcedimento(item) {
+  const lista = document.getElementById('procedimento_id');
+  if ([...lista.options].some((o) => Number(o.value) === item.procedimento_id)) return;
+  const opcao = new Option(`${item.procedimento.nome} (inativo)`, item.procedimento_id);
+  opcao.dataset.temporaria = 'sim';
+  lista.add(opcao);
+}
+
+function removerOpcoesTemporarias() {
+  document.querySelectorAll('#procedimento_id option[data-temporaria]').forEach((o) => o.remove());
 }
 
 // ---------- linhas da ficha ----------
@@ -121,6 +162,7 @@ function mostrarItens() {
 
 function editarItem(itemId) {
   itemEditando = itens.find((i) => i.id === itemId);
+  garantirOpcaoProcedimento(itemEditando);
   for (const c of formItem.elements) {
     if (c.name) c.value = itemEditando[c.name] ?? '';
   }
@@ -132,12 +174,18 @@ function editarItem(itemId) {
 function limparItem() {
   itemEditando = null;
   formItem.reset();
+  removerOpcoesTemporarias();
   document.getElementById('titulo-item').textContent = 'Nova linha';
   btnCancelarItem.hidden = true;
 }
 
 async function removerItem(itemId) {
   if (!confirm('Remover esta linha da ficha?')) return;
+  if (modoNovo) {
+    itens = itens.filter((i) => i.id !== itemId);
+    mostrarItens();
+    return;
+  }
   const { error } = await db.from('atendimento_item').delete().eq('id', itemId);
   if (error) {
     console.error(error);
@@ -150,12 +198,27 @@ async function removerItem(itemId) {
 formItem.addEventListener('submit', async (e) => {
   e.preventDefault();
   msg.textContent = '';
-  const dados = { atendimento_id: id };
+  const dados = {};
   for (const c of formItem.elements) {
     if (!c.name) continue;
     const v = c.value.trim();
     dados[c.name] = v === '' ? null : (['procedimento_id', 'quantidade'].includes(c.name) ? Number(v) : v);
   }
+
+  if (modoNovo) {
+    const lista = document.getElementById('procedimento_id');
+    const linha = { ...dados, procedimento: { nome: lista.options[lista.selectedIndex].text } };
+    if (itemEditando) {
+      itens = itens.map((i) => (i.id === itemEditando.id ? { ...linha, id: i.id } : i));
+    } else {
+      itens.push({ ...linha, id: proximoIdTemporario-- });
+    }
+    limparItem();
+    mostrarItens();
+    return;
+  }
+
+  dados.atendimento_id = id;
 
   const consulta = itemEditando
     ? db.from('atendimento_item').update(dados).eq('id', itemEditando.id)
@@ -171,6 +234,50 @@ formItem.addEventListener('submit', async (e) => {
 });
 
 btnCancelarItem.addEventListener('click', limparItem);
+
+// ---------- salvar / cancelar (modo novo) ----------
+document.getElementById('salvar-atendimento').addEventListener('click', async (e) => {
+  msg.textContent = '';
+  if (itens.length === 0) {
+    msg.textContent = 'Lance pelo menos uma linha na ficha antes de salvar.';
+    return;
+  }
+  const botao = e.currentTarget;
+  botao.disabled = true;
+  botao.textContent = 'Salvando…';
+
+  if (!idCriado) {
+    const { data, error } = await db
+      .from('atendimento')
+      .insert({ paciente_id: pacienteNovo, data: document.getElementById('data').value })
+      .select('id')
+      .single();
+    if (error) {
+      console.error(error);
+      msg.textContent = 'Não foi possível salvar o atendimento.';
+      botao.disabled = false;
+      botao.textContent = 'Salvar atendimento';
+      return;
+    }
+    idCriado = data.id;
+  }
+
+  const linhas = itens.map(({ id: _id, procedimento, ...resto }) => ({ ...resto, atendimento_id: idCriado }));
+  const { error } = await db.from('atendimento_item').insert(linhas);
+  if (error) {
+    console.error(error);
+    msg.textContent = 'O atendimento foi criado, mas as linhas não foram salvas. Toque em Salvar de novo.';
+    botao.disabled = false;
+    botao.textContent = 'Salvar atendimento';
+    return;
+  }
+  location.replace(`atendimento-ficha.html?id=${idCriado}`);
+});
+
+document.getElementById('cancelar-atendimento').addEventListener('click', () => {
+  if (itens.length > 0 && !confirm('Descartar este atendimento? As linhas lançadas serão perdidas.')) return;
+  location.href = `paciente-ficha.html?id=${pacienteNovo}`;
+});
 
 // ---------- aba Receita ----------
 document.getElementById('form-receita').addEventListener('submit', async (e) => {
@@ -418,9 +525,12 @@ document.getElementById('rosto').addEventListener('click', async (e) => {
 });
 
 exigirLogin().then((ok) => {
-  if (ok) {
+  if (!ok) return;
+  carregarProcedimentos();
+  if (modoNovo) {
+    prepararNovo();
+  } else {
     carregarAtendimento();
-    carregarProcedimentos();
     carregarItens();
   }
 });
