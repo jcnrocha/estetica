@@ -181,3 +181,10 @@ summary { font-size: 14px; cursor: pointer; color: var(--texto2); }
 .lista-check { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .lista-check label { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; background: var(--rose-cl); color: var(--rose-txt); border-radius: 20px; padding: 6px 12px; cursor: pointer; }
 .lista-check input { width: auto; accent-color: var(--rose-esc); }
+.autocompletar { position: relative; }
+.sugestoes { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 5; list-style: none; margin: 0; padding: 4px; background: #fff; border: 1px solid var(--borda); border-radius: 12px; box-shadow: 0 6px 18px rgba(46, 42, 43, .12); max-height: 260px; overflow-y: auto; }
+.sugestoes li { padding: 10px 12px; border-radius: 8px; cursor: pointer; font-size: 15px; }
+.sugestoes li:hover { background: var(--rose-cl); }
+.sugestoes li.nenhum { color: var(--texto2); cursor: default; }
+@keyframes piscar { 0%, 100% { box-shadow: 0 0 0 0 rgba(196, 139, 159, 0); } 50% { box-shadow: 0 0 0 4px rgba(196, 139, 159, .6); background: var(--rose-cl); } }
+.cartao-ag.piscar { animation: piscar .6s ease-in-out 2; }

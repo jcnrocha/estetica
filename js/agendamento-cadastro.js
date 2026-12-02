@@ -2,18 +2,60 @@ const parametros = new URLSearchParams(location.search);
 const id = Number(parametros.get('id')) || null;
 const form = document.getElementById('form');
 const msg = document.getElementById('msg');
+const busca = document.getElementById('paciente-busca');
+const sugestoes = document.getElementById('sugestoes');
+let pacientes = [];
+let pacienteId = null;
+
+function normalizar(texto) {
+  return texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
+function escolherPaciente(p) {
+  pacienteId = p.id;
+  busca.value = p.nome;
+  sugestoes.hidden = true;
+}
+
+function mostrarSugestoes() {
+  pacienteId = null;
+  const termo = normalizar(busca.value.trim());
+  if (!termo) {
+    sugestoes.hidden = true;
+    return;
+  }
+  const achados = pacientes.filter((p) => normalizar(p.nome).includes(termo)).slice(0, 8);
+  sugestoes.innerHTML = achados.length
+    ? achados.map((p) => `<li data-id="${p.id}">${esc(p.nome)}</li>`).join('')
+    : '<li class="nenhum">Nenhum paciente encontrado</li>';
+  sugestoes.hidden = false;
+  sugestoes.querySelectorAll('li[data-id]').forEach((li) => {
+    li.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      escolherPaciente(pacientes.find((p) => p.id === Number(li.dataset.id)));
+    });
+  });
+}
+
+busca.addEventListener('input', mostrarSugestoes);
+busca.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || sugestoes.hidden) return;
+  e.preventDefault();
+  const primeiro = sugestoes.querySelector('li[data-id]');
+  if (primeiro) escolherPaciente(pacientes.find((p) => p.id === Number(primeiro.dataset.id)));
+});
+busca.addEventListener('blur', () => { sugestoes.hidden = true; });
 
 function textoData(d) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 async function carregarListas() {
-  const [pacientes, procedimentos] = await Promise.all([
+  const [lista, procedimentos] = await Promise.all([
     db.from('paciente').select('id, nome').eq('ativo', true).order('nome'),
     db.from('procedimento').select('id, nome').eq('ativo', true).order('nome')
   ]);
-  document.getElementById('paciente_id').innerHTML = '<option value=""></option>' +
-    (pacientes.data || []).map((p) => `<option value="${p.id}">${esc(p.nome)}</option>`).join('');
+  pacientes = lista.data || [];
   document.getElementById('procedimentos').innerHTML =
     (procedimentos.data || []).map((p) =>
       `<label><input type="checkbox" value="${p.id}"> ${esc(p.nome)}</label>`).join('');
@@ -40,11 +82,8 @@ async function carregarAgendamento() {
     msg.textContent = 'Agendamento não encontrado.';
     return;
   }
-  const lista = document.getElementById('paciente_id');
-  if (![...lista.options].some((o) => Number(o.value) === data.paciente_id)) {
-    lista.add(new Option(`${data.paciente.nome} (inativo)`, data.paciente_id));
-  }
-  lista.value = data.paciente_id;
+  pacienteId = data.paciente_id;
+  busca.value = data.paciente.nome + (data.paciente.ativo ? '' : ' (inativo)');
   const inicio = new Date(data.inicio);
   document.getElementById('data').value = textoData(inicio);
   document.getElementById('hora').value = inicio.toTimeString().slice(0, 5);
@@ -63,7 +102,8 @@ function prepararNovo() {
   document.querySelector('.voltar').href = `agendamento-kanban.html?data=${data}`;
   const paciente = parametros.get('paciente');
   if (paciente) {
-    document.getElementById('paciente_id').value = paciente;
+    const p = pacientes.find((x) => x.id === Number(paciente));
+    if (p) escolherPaciente(p);
     document.querySelector('.voltar').href = `paciente-ficha.html?id=${paciente}`;
   }
 }
@@ -71,9 +111,14 @@ function prepararNovo() {
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
   msg.textContent = '';
+  if (!pacienteId) {
+    msg.textContent = 'Escolha o paciente na lista de sugestões.';
+    busca.focus();
+    return;
+  }
   const data = document.getElementById('data').value;
   const dados = {
-    paciente_id: Number(document.getElementById('paciente_id').value),
+    paciente_id: pacienteId,
     inicio: new Date(`${data}T${document.getElementById('hora').value}`).toISOString(),
     duracao_min: document.getElementById('duracao_min').value ? Number(document.getElementById('duracao_min').value) : null,
     observacao: document.getElementById('observacao').value.trim() || null

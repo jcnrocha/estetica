@@ -8,6 +8,11 @@ const msg = document.getElementById('msg');
 let dia = lerDiaDaUrl();
 let agendamentos = [];
 let selecionado = null;
+let destaque = null;
+
+function colunaDoStatus(status) {
+  return ['faltou', 'cancelado'].includes(status) ? 'outros' : status;
+}
 
 function textoData(d) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -99,7 +104,19 @@ function montarQuadro() {
       else executar(ag, col.chave);
     });
   }
-  abas.firstChild?.classList.add('ativo');
+  if (destaque) {
+    const indice = COLUNAS.findIndex((c) => c.chave === destaque.coluna);
+    abas.children[indice].classList.add('ativo');
+    document.getElementById('col-' + destaque.coluna).scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' });
+    const cartao = quadro.querySelector(`.cartao-ag[data-id="${destaque.id}"]`);
+    if (cartao) {
+      cartao.classList.add('piscar');
+      setTimeout(() => cartao.classList.remove('piscar'), 1200);
+    }
+    destaque = null;
+  } else {
+    abas.firstChild?.classList.add('ativo');
+  }
 
   quadro.querySelectorAll('.cartao-ag').forEach((c) => {
     const ag = agendamentos.find((a) => a.id === Number(c.dataset.id));
@@ -136,7 +153,7 @@ async function executar(ag, acao) {
     return;
   }
   if (acao === 'ficha') {
-    location.href = `paciente-ficha.html?id=${ag.paciente_id}`;
+    location.href = `paciente-ficha.html?id=${ag.paciente_id}&de=agenda&data=${textoData(dia)}`;
     return;
   }
   if (acao === 'realizado') {
@@ -154,6 +171,7 @@ async function executar(ag, acao) {
     msg.textContent = 'Não foi possível alterar o agendamento.';
     return;
   }
+  destaque = { id: ag.id, coluna: colunaDoStatus(acao) };
   fecharFolha();
   carregar();
 }

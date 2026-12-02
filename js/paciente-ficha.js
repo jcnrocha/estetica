@@ -1,4 +1,8 @@
-const id = new URLSearchParams(location.search).get('id');
+const parametros = new URLSearchParams(location.search);
+const id = parametros.get('id');
+if (parametros.get('de') === 'agenda') {
+  document.querySelector('.voltar').href = `agendamento-kanban.html?data=${parametros.get('data') || ''}`;
+}
 
 const CAMPOS_TEXTO = [
   ['alergias', 'Alergias'],
