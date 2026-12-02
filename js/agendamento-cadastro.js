@@ -92,6 +92,7 @@ async function carregarAgendamento() {
   document.getElementById('hora').value = inicio.toTimeString().slice(0, 5);
   document.getElementById('duracao_min').value = data.duracao_min ?? '';
   document.getElementById('status').value = data.status;
+  document.getElementById('status').disabled = data.status === 'realizado'; // D70: realizado não volta atrás
   document.getElementById('observacao').value = data.observacao ?? '';
   data.agendamento_procedimento.forEach((x) => marcarProcedimento(x.procedimento_id, x.procedimento.nome));
   document.getElementById('titulo').textContent = 'Editar agendamento';

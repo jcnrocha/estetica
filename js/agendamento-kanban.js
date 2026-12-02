@@ -10,6 +10,7 @@ let agendamentos = [];
 let selecionado = null;
 let destaque = null;
 let vista = lerVista();
+const ACOES_REALIZADO = ['realizado', 'editar', 'ficha'];
 const CORES_STATUS = { agendado: '#C48B9F', confirmado: '#4F7CAC', realizado: '#2E7D5B', faltou: '#B3261E', cancelado: '#8A817D' };
 
 // visualização: ?vista= na URL, senão a última usada neste aparelho, senão "dia" (D69)
@@ -137,7 +138,7 @@ function montarQuadro() {
       const procs = a.agendamento_procedimento.map((x) => `<span>${esc(x.procedimento.nome)}</span>`).join('');
       const st = a.status === 'faltou' ? 'Faltou' : a.status === 'cancelado' ? 'Cancelado' : '';
       return `
-        <div class="cartao-ag st-${a.status}" draggable="true" data-id="${a.id}">
+        <div class="cartao-ag st-${a.status}" draggable="${a.status !== 'realizado'}" data-id="${a.id}">
           <div class="hora">${vista === 'semana' ? `<small>${diaCurto(new Date(a.inicio))} · </small>` : ''}${hora(a.inicio)}</div>
           <div class="pac">${esc(a.paciente.nome)}</div>
           ${procs ? `<div class="procs">${procs}</div>` : ''}
@@ -188,11 +189,13 @@ function abrirFolha(ag) {
   document.getElementById('folha-titulo').textContent = `${quando} · ${ag.paciente.nome}`;
   document.getElementById('folha-sub').textContent =
     ag.agendamento_procedimento.map((x) => x.procedimento.nome).join(', ') || 'Procedimento a definir';
+  // realizado: só Ver atendimento, Editar e Ver ficha (D70)
+  const realizado = ag.status === 'realizado';
   document.querySelectorAll('#folha [data-acao]').forEach((b) => {
-    b.hidden = b.dataset.acao === ag.status;
+    b.hidden = realizado ? !ACOES_REALIZADO.includes(b.dataset.acao) : b.dataset.acao === ag.status;
   });
   document.querySelector('#folha [data-acao="realizado"]').textContent =
-    ag.atendimento_id ? 'Ver atendimento' : 'Realizado';
+    !realizado ? 'Realizado' : ag.atendimento_id ? 'Ver atendimento' : 'Lançar atendimento';
   document.getElementById('folha').hidden = false;
 }
 
@@ -202,6 +205,7 @@ function fecharFolha() {
 }
 
 async function executar(ag, acao) {
+  if (ag.status === 'realizado' && !ACOES_REALIZADO.includes(acao)) return; // não sai de Realizado
   if (acao === 'editar') {
     location.href = `agendamento-cadastro.html?id=${ag.id}`;
     return;
@@ -210,7 +214,9 @@ async function executar(ag, acao) {
     location.href = `paciente-ficha.html?id=${ag.paciente_id}&de=agenda&data=${textoData(new Date(ag.inicio))}`;
     return;
   }
-  if (acao === 'realizado') {
+  // já tem atendimento ligado, mas não está como realizado: só marca, sem abrir de novo (D71)
+  const soMarcar = acao === 'realizado' && ag.atendimento_id && ag.status !== 'realizado';
+  if (acao === 'realizado' && !soMarcar) {
     location.href = ag.atendimento_id
       ? `atendimento-ficha.html?id=${ag.atendimento_id}&de=agenda&data=${textoData(new Date(ag.inicio))}`
       : `atendimento-ficha.html?paciente=${ag.paciente_id}&agendamento=${ag.id}&de=agenda&data=${textoData(new Date(ag.inicio))}`;
