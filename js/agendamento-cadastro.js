@@ -1,0 +1,119 @@
+const parametros = new URLSearchParams(location.search);
+const id = Number(parametros.get('id')) || null;
+const form = document.getElementById('form');
+const msg = document.getElementById('msg');
+
+function textoData(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+async function carregarListas() {
+  const [pacientes, procedimentos] = await Promise.all([
+    db.from('paciente').select('id, nome').eq('ativo', true).order('nome'),
+    db.from('procedimento').select('id, nome').eq('ativo', true).order('nome')
+  ]);
+  document.getElementById('paciente_id').innerHTML = '<option value=""></option>' +
+    (pacientes.data || []).map((p) => `<option value="${p.id}">${esc(p.nome)}</option>`).join('');
+  document.getElementById('procedimentos').innerHTML =
+    (procedimentos.data || []).map((p) =>
+      `<label><input type="checkbox" value="${p.id}"> ${esc(p.nome)}</label>`).join('');
+}
+
+function marcarProcedimento(procId, nome) {
+  let caixa = document.querySelector(`#procedimentos input[value="${procId}"]`);
+  if (!caixa) {
+    document.getElementById('procedimentos').insertAdjacentHTML('beforeend',
+      `<label><input type="checkbox" value="${procId}"> ${esc(nome)} (inativo)</label>`);
+    caixa = document.querySelector(`#procedimentos input[value="${procId}"]`);
+  }
+  caixa.checked = true;
+}
+
+async function carregarAgendamento() {
+  const { data, error } = await db
+    .from('agendamento')
+    .select('*, paciente(nome, ativo), agendamento_procedimento(procedimento_id, procedimento(nome))')
+    .eq('id', id)
+    .single();
+  if (error) {
+    console.error(error);
+    msg.textContent = 'Agendamento não encontrado.';
+    return;
+  }
+  const lista = document.getElementById('paciente_id');
+  if (![...lista.options].some((o) => Number(o.value) === data.paciente_id)) {
+    lista.add(new Option(`${data.paciente.nome} (inativo)`, data.paciente_id));
+  }
+  lista.value = data.paciente_id;
+  const inicio = new Date(data.inicio);
+  document.getElementById('data').value = textoData(inicio);
+  document.getElementById('hora').value = inicio.toTimeString().slice(0, 5);
+  document.getElementById('duracao_min').value = data.duracao_min ?? '';
+  document.getElementById('status').value = data.status;
+  document.getElementById('observacao').value = data.observacao ?? '';
+  data.agendamento_procedimento.forEach((x) => marcarProcedimento(x.procedimento_id, x.procedimento.nome));
+  document.getElementById('titulo').textContent = 'Editar agendamento';
+  document.getElementById('bloco-status').hidden = false;
+  document.querySelector('.voltar').href = `agendamento-kanban.html?data=${textoData(inicio)}`;
+}
+
+function prepararNovo() {
+  const data = parametros.get('data') || textoData(new Date());
+  document.getElementById('data').value = data;
+  document.querySelector('.voltar').href = `agendamento-kanban.html?data=${data}`;
+  const paciente = parametros.get('paciente');
+  if (paciente) {
+    document.getElementById('paciente_id').value = paciente;
+    document.querySelector('.voltar').href = `paciente-ficha.html?id=${paciente}`;
+  }
+}
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  msg.textContent = '';
+  const data = document.getElementById('data').value;
+  const dados = {
+    paciente_id: Number(document.getElementById('paciente_id').value),
+    inicio: new Date(`${data}T${document.getElementById('hora').value}`).toISOString(),
+    duracao_min: document.getElementById('duracao_min').value ? Number(document.getElementById('duracao_min').value) : null,
+    observacao: document.getElementById('observacao').value.trim() || null
+  };
+  if (id) dados.status = document.getElementById('status').value;
+
+  const consulta = id
+    ? db.from('agendamento').update(dados).eq('id', id).select('id').single()
+    : db.from('agendamento').insert(dados).select('id').single();
+  const { data: salvo, error } = await consulta;
+  if (error) {
+    console.error(error);
+    msg.textContent = 'Não foi possível salvar o agendamento.';
+    return;
+  }
+
+  const escolhidos = [...document.querySelectorAll('#procedimentos input:checked')]
+    .map((c) => ({ agendamento_id: salvo.id, procedimento_id: Number(c.value) }));
+  if (id) {
+    const { error: erroApagar } = await db.from('agendamento_procedimento').delete().eq('agendamento_id', id);
+    if (erroApagar) {
+      console.error(erroApagar);
+      msg.textContent = 'O agendamento foi salvo, mas os procedimentos não foram atualizados.';
+      return;
+    }
+  }
+  if (escolhidos.length) {
+    const { error: erroLigar } = await db.from('agendamento_procedimento').insert(escolhidos);
+    if (erroLigar) {
+      console.error(erroLigar);
+      msg.textContent = 'O agendamento foi salvo, mas os procedimentos não foram gravados. Abra e salve de novo.';
+      return;
+    }
+  }
+  location.href = `agendamento-kanban.html?data=${data}`;
+});
+
+exigirLogin().then(async (ok) => {
+  if (!ok) return;
+  await carregarListas();
+  if (id) carregarAgendamento();
+  else prepararNovo();
+});

@@ -39,6 +39,7 @@ function montarPerfil(p) {
     contatos += `<a href="tel:${fone}"><i class="ti ti-phone"></i>${esc(formatarFone(fone))}</a>`;
   }
   contatos += `<a href="paciente-cadastro.html?id=${p.id}"><i class="ti ti-edit"></i>Editar dados</a>`;
+  contatos += `<a href="agendamento-cadastro.html?paciente=${p.id}"><i class="ti ti-calendar-plus"></i>Agendar</a>`;
   return `
     <div class="perfil">
       <span class="avatar">${esc(iniciais(p.nome))}</span>

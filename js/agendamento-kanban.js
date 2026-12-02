@@ -1,0 +1,175 @@
+const COLUNAS = [
+  { chave: 'agendado', titulo: 'Agendado', status: ['agendado'] },
+  { chave: 'confirmado', titulo: 'Confirmado', status: ['confirmado'] },
+  { chave: 'realizado', titulo: 'Realizado', status: ['realizado'] },
+  { chave: 'outros', titulo: 'Faltou / Cancelado', status: ['faltou', 'cancelado'] }
+];
+const msg = document.getElementById('msg');
+let dia = lerDiaDaUrl();
+let agendamentos = [];
+let selecionado = null;
+
+function textoData(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function lerDiaDaUrl() {
+  const txt = new URLSearchParams(location.search).get('data');
+  const d = txt ? new Date(txt + 'T00:00') : new Date();
+  d.setHours(0, 0, 0, 0);
+  return d;
+}
+
+function hora(iso) {
+  return new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+}
+
+async function carregar() {
+  const fim = new Date(dia);
+  fim.setDate(fim.getDate() + 1);
+  history.replaceState(null, '', `?data=${textoData(dia)}`);
+  document.getElementById('novo').href = `agendamento-cadastro.html?data=${textoData(dia)}`;
+
+  const hoje = new Date();
+  hoje.setHours(0, 0, 0, 0);
+  const nomeDia = dia.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' });
+  document.getElementById('dia-titulo').textContent = nomeDia.charAt(0).toUpperCase() + nomeDia.slice(1);
+
+  const { data, error } = await db
+    .from('agendamento')
+    .select('id, inicio, status, paciente_id, atendimento_id, paciente(nome), agendamento_procedimento(procedimento(nome))')
+    .gte('inicio', dia.toISOString())
+    .lt('inicio', fim.toISOString())
+    .order('inicio');
+  if (error) {
+    console.error(error);
+    msg.textContent = 'Não foi possível carregar a agenda.';
+    return;
+  }
+  agendamentos = data;
+  const total = agendamentos.length;
+  document.getElementById('dia-resumo').textContent =
+    (dia.getTime() === hoje.getTime() ? 'Hoje · ' : '') + (total === 1 ? '1 agendamento' : `${total} agendamentos`);
+  montarQuadro();
+}
+
+function montarQuadro() {
+  const quadro = document.getElementById('quadro');
+  const abas = document.getElementById('abas-col');
+  abas.innerHTML = '';
+  quadro.innerHTML = '';
+
+  for (const col of COLUNAS) {
+    const doCol = agendamentos.filter((a) => col.status.includes(a.status));
+    const aba = document.createElement('button');
+    aba.type = 'button';
+    aba.textContent = `${col.titulo} · ${doCol.length}`;
+    aba.addEventListener('click', () => {
+      abas.querySelectorAll('button').forEach((b) => b.classList.remove('ativo'));
+      aba.classList.add('ativo');
+      document.getElementById('col-' + col.chave).scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' });
+    });
+    abas.appendChild(aba);
+
+    const secao = document.createElement('section');
+    secao.className = 'coluna' + (col.chave === 'outros' ? ' recolhida' : '');
+    secao.id = 'col-' + col.chave;
+    secao.dataset.coluna = col.chave;
+    secao.innerHTML = `<h2>${col.titulo} <span>${doCol.length}</span></h2>` + doCol.map((a) => {
+      const procs = a.agendamento_procedimento.map((x) => `<span>${esc(x.procedimento.nome)}</span>`).join('');
+      const st = a.status === 'faltou' ? 'Faltou' : a.status === 'cancelado' ? 'Cancelado' : '';
+      return `
+        <div class="cartao-ag st-${a.status}" draggable="true" data-id="${a.id}">
+          <div class="hora">${hora(a.inicio)}</div>
+          <div class="pac">${esc(a.paciente.nome)}</div>
+          ${procs ? `<div class="procs">${procs}</div>` : ''}
+          ${st ? `<div class="st">${st}</div>` : ''}
+        </div>`;
+    }).join('');
+    quadro.appendChild(secao);
+
+    secao.addEventListener('dragover', (e) => { e.preventDefault(); secao.classList.add('alvo'); });
+    secao.addEventListener('dragleave', () => secao.classList.remove('alvo'));
+    secao.addEventListener('drop', (e) => {
+      e.preventDefault();
+      secao.classList.remove('alvo');
+      const ag = agendamentos.find((a) => a.id === Number(e.dataTransfer.getData('text/plain')));
+      if (!ag) return;
+      if (col.chave === 'outros') abrirFolha(ag);
+      else executar(ag, col.chave);
+    });
+  }
+  abas.firstChild?.classList.add('ativo');
+
+  quadro.querySelectorAll('.cartao-ag').forEach((c) => {
+    const ag = agendamentos.find((a) => a.id === Number(c.dataset.id));
+    c.addEventListener('click', () => abrirFolha(ag));
+    c.addEventListener('dragstart', (e) => {
+      e.dataTransfer.setData('text/plain', c.dataset.id);
+      c.classList.add('arrastando');
+    });
+    c.addEventListener('dragend', () => c.classList.remove('arrastando'));
+  });
+}
+
+function abrirFolha(ag) {
+  selecionado = ag;
+  document.getElementById('folha-titulo').textContent = `${hora(ag.inicio)} · ${ag.paciente.nome}`;
+  document.getElementById('folha-sub').textContent =
+    ag.agendamento_procedimento.map((x) => x.procedimento.nome).join(', ') || 'Procedimento a definir';
+  document.querySelectorAll('#folha [data-acao]').forEach((b) => {
+    b.hidden = b.dataset.acao === ag.status;
+  });
+  document.querySelector('#folha [data-acao="realizado"]').textContent =
+    ag.atendimento_id ? 'Ver atendimento' : 'Realizado';
+  document.getElementById('folha').hidden = false;
+}
+
+function fecharFolha() {
+  document.getElementById('folha').hidden = true;
+  selecionado = null;
+}
+
+async function executar(ag, acao) {
+  if (acao === 'editar') {
+    location.href = `agendamento-cadastro.html?id=${ag.id}`;
+    return;
+  }
+  if (acao === 'ficha') {
+    location.href = `paciente-ficha.html?id=${ag.paciente_id}`;
+    return;
+  }
+  if (acao === 'realizado') {
+    location.href = ag.atendimento_id
+      ? `atendimento-ficha.html?id=${ag.atendimento_id}`
+      : `atendimento-ficha.html?paciente=${ag.paciente_id}&agendamento=${ag.id}`;
+    return;
+  }
+  if (acao === ag.status) return;
+  if (acao === 'cancelado' && !confirm('Cancelar este agendamento?')) return;
+
+  const { error } = await db.from('agendamento').update({ status: acao }).eq('id', ag.id);
+  if (error) {
+    console.error(error);
+    msg.textContent = 'Não foi possível alterar o agendamento.';
+    return;
+  }
+  fecharFolha();
+  carregar();
+}
+
+document.querySelectorAll('#folha [data-acao]').forEach((b) => {
+  b.addEventListener('click', () => executar(selecionado, b.dataset.acao));
+});
+document.getElementById('fechar-folha').addEventListener('click', fecharFolha);
+
+document.getElementById('dia-anterior').addEventListener('click', () => {
+  dia.setDate(dia.getDate() - 1);
+  carregar();
+});
+document.getElementById('dia-seguinte').addEventListener('click', () => {
+  dia.setDate(dia.getDate() + 1);
+  carregar();
+});
+
+exigirLogin().then((ok) => { if (ok) carregar(); });

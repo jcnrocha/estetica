@@ -1,6 +1,7 @@
 const parametros = new URLSearchParams(location.search);
 const id = Number(parametros.get('id')) || null;
 const pacienteNovo = Number(parametros.get('paciente')) || null;
+const agendamentoOrigem = Number(parametros.get('agendamento')) || null;
 const modoNovo = !id;
 let idCriado = null;
 let proximoIdTemporario = -1;
@@ -270,6 +271,13 @@ document.getElementById('salvar-atendimento').addEventListener('click', async (e
     botao.disabled = false;
     botao.textContent = 'Salvar atendimento';
     return;
+  }
+  if (agendamentoOrigem) {
+    const { error: erroAgenda } = await db
+      .from('agendamento')
+      .update({ status: 'realizado', atendimento_id: idCriado })
+      .eq('id', agendamentoOrigem);
+    if (erroAgenda) console.error(erroAgenda);
   }
   location.replace(`atendimento-ficha.html?id=${idCriado}`);
 });
