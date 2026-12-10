@@ -4,7 +4,42 @@ async function exigirLogin() {
     location.href = 'index.html';
     return false;
   }
+  const clinica = await minhaClinica();
+  if (!clinica) {
+    alert('Este login não está ligado a nenhuma clínica. Fale com o suporte.');
+    await sair();
+    return false;
+  }
+  document.title = `${document.title.split(' | ')[0]} | ${clinica.nome}`;
   return true;
+}
+
+// ---------- clínica do login (D73) ----------
+// lê a clínica uma vez por sessão; o banco (RLS) só devolve a clínica de quem está logado
+async function minhaClinica() {
+  try {
+    const guardada = sessionStorage.getItem('clinica');
+    if (guardada) return JSON.parse(guardada);
+  } catch (e) { /* sem armazenamento: busca de novo */ }
+  const { data, error } = await db
+    .from('clinica')
+    .select('id, codigo, nome, monograma, subtitulo, foto')
+    .maybeSingle();
+  if (error || !data) {
+    console.error(error);
+    return null;
+  }
+  try {
+    sessionStorage.setItem('clinica', JSON.stringify(data));
+    localStorage.setItem('codigoClinica', data.codigo); // marca da tela Entrar neste aparelho
+  } catch (e) { /* ignora */ }
+  return data;
+}
+
+async function sair() {
+  try { sessionStorage.removeItem('clinica'); } catch (e) { /* ignora */ }
+  await db.auth.signOut();
+  location.href = 'index.html';
 }
 
 function esc(texto) {
@@ -77,7 +112,10 @@ function comprimirImagem(arquivo, ladoMaximo = 1600, qualidade = 0.8) {
   });
 }
 
+// o caminho ganha a clínica na frente: clinica/paciente/atendimento/arquivo.jpg (Script 50)
 async function enviarFoto(caminho, arquivo) {
+  const clinica = await minhaClinica();
+  caminho = `${clinica.id}/${caminho}`;
   const blob = await comprimirImagem(arquivo);
   const { error } = await db.storage.from('fotos').upload(caminho, blob, { contentType: 'image/jpeg', upsert: true });
   if (error) throw error;

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Início | Dr. Julio</title>
+  <title>Início | Gestão de Pacientes</title>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500&family=Cormorant+Garamond:ital,wght@0,500;1,500&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css" rel="stylesheet">
   <link rel="stylesheet" href="css/estilo.css">
@@ -12,7 +12,7 @@
   <meta name="theme-color" content="#1E0E11">
 </head>
 <body class="inicio">
-  <img class="foto-fundo" src="img/julio.jpg" alt="">
+  <img class="foto-fundo" id="foto-clinica" alt="" hidden>
   <div class="sombra"></div>
   <main class="conteudo">
     <nav class="menu-inicio">
@@ -23,11 +23,11 @@
     </nav>
     <footer>
       <div class="logo">
-        <span class="monograma">JCNR</span>
+        <span class="monograma" id="monograma"></span>
         <span class="divisor"></span>
-        <span class="nome">Dr. Julio Cesar<br>N. Rocha</span>
+        <span class="nome" id="nome-clinica"></span>
       </div>
-      <p class="logo-sub">Médico | Cirurgião</p>
+      <p class="logo-sub" id="sub-clinica"></p>
     </footer>
   </main>
   <a class="botao-conta" href="conta.html" aria-label="Conta"><i class="ti ti-user-circle"></i></a>

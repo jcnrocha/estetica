@@ -4,6 +4,8 @@ const msg = document.getElementById('msg');
 async function carregar() {
   const { data } = await db.auth.getUser();
   document.getElementById('email').textContent = data.user?.email ?? '';
+  const clinica = await minhaClinica();
+  document.getElementById('clinica').textContent = clinica?.nome ?? '';
 }
 
 form.addEventListener('submit', async (e) => {
@@ -30,9 +32,6 @@ form.addEventListener('submit', async (e) => {
   msg.textContent = 'Senha trocada.';
 });
 
-document.getElementById('sair').addEventListener('click', async () => {
-  await db.auth.signOut();
-  location.href = 'index.html';
-});
+document.getElementById('sair').addEventListener('click', sair);
 
 exigirLogin().then((ok) => { if (ok) carregar(); });

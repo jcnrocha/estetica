@@ -208,3 +208,4 @@ summary { font-size: 14px; cursor: pointer; color: var(--texto2); }
 .cal-dia.com { background: var(--rose-cl); }
 .cal-dia.hoje { outline: 2px solid var(--rose-esc); }
 @media (min-width: 768px) { .cal-dia { min-height: 92px; } .cal-dia .num { font-size: 14px; } }
+.inicio .foto-fundo[hidden], .marca:empty { display: none; }
